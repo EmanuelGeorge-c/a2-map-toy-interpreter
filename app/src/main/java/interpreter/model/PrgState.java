@@ -6,6 +6,7 @@ import interpreter.model.value.IValue;
 import interpreter.model.value.StringValue;
 
 import java.io.BufferedReader;
+import java.util.TreeMap;
 
 public class PrgState {
     private IStack<IStmt> exeStack;
@@ -75,6 +76,9 @@ public class PrgState {
         sb.append("FileTable:\n");
         fileTable.toMap().keySet().forEach(f -> sb.append(f.val()).append('\n'));
 
+        sb.append("Heap:\n");
+        new TreeMap<>(heap.getContent()).forEach((k, v) -> sb.append(k).append(" --> ").append(v).append('\n'));
+
         return sb.toString();
     }
 
@@ -84,6 +88,7 @@ public class PrgState {
                 "SymTable:\n" + symTable + "\n" +
                 "Out:\n" + out + "\n" +
                 "FileTable:\n" + fileTable.toMap().keySet() + "\n"+
+                "Heap:\n" + heap + "\n" +
                 "------------------------------------\n";
     }
 }
