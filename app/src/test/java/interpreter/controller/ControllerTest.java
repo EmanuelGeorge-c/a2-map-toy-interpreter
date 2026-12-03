@@ -24,6 +24,10 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 
 import static org.junit.jupiter.api.Assertions.*;
+import interpreter.model.type.RefType;
+import interpreter.model.value.RefValue;
+import java.util.List;
+import java.util.Map;
 
 class ControllerTest {
 
@@ -149,5 +153,80 @@ class ControllerTest {
         Controller controller = new Controller(new Repository(emptyState,"test.log"), false);
         var ex = assertThrows(StatementException.class, () -> controller.oneStep(emptyState));
         assertEquals("program state stack is empty", ex.getMessage());
+    }
+
+    @Test
+    void logFileContainsTheFiveSectionsInOrder() throws Exception {
+        run(Examples.EX1);
+        String log = Files.readString(dir.resolve("log.txt"));
+        int a = log.indexOf("ExeStack:"), b = log.indexOf("SymTable:"),
+                c = log.indexOf("Out:"),      d = log.indexOf("FileTable:"),
+                e = log.indexOf("Heap:");
+        assertTrue(0 <= a && a < b && b < c && c < d && d < e);
+    }
+
+    @Test
+    void ex6_heapAllocationAndReferences() throws MyException {
+        PrgState state = run(Examples.EX8);
+
+        assertEquals(
+                Map.of(1, new IntValue(20), 2, new RefValue(1, new IntType())),
+                state.getHeap().getContent()
+        );
+        assertEquals(
+                Map.of(
+                        "v", new RefValue(1, new IntType()),
+                        "a", new RefValue(2, new RefType(new IntType()))
+                ),
+                state.getSymTable().toMap()
+        );
+        assertEquals(
+                List.of(
+                        new RefValue(1, new IntType()),
+                        new RefValue(2, new RefType(new IntType()))
+                ),
+                state.getOut().toList()
+        );
+    }
+
+    @Test
+    void ex7_readHeapSingleAndNested() throws MyException {
+        PrgState state = run(Examples.EX9);
+
+        assertEquals(List.of(new IntValue(20), new IntValue(25)), state.getOut().toList());
+    }
+
+    @Test
+    void ex8_writeHeapUpdatesStoredValue() throws MyException {
+        PrgState state = run(Examples.EX10);
+
+        assertEquals(Map.of(1, new IntValue(30)), state.getHeap().getContent());
+        assertEquals(Map.of("v", new RefValue(1, new IntType())), state.getSymTable().toMap());
+        assertEquals(List.of(new IntValue(20), new IntValue(35)), state.getOut().toList());
+    }
+
+    @Test
+    void ex9_safeGarbageCollectorKeepsTransitivelyReachableAddress() throws MyException {
+        PrgState state = run(Examples.EX11);
+
+        assertEquals(List.of(new IntValue(20)), state.getOut().toList());
+        assertEquals(
+                Map.of(
+                        1, new IntValue(20),
+                        2, new RefValue(1, new IntType()),
+                        3, new IntValue(30)
+                ),
+                state.getHeap().getContent()
+        );
+    }
+
+    @Test
+    void ex10_whileLoopCountdown() throws MyException {
+        PrgState state = run(Examples.EX12);
+
+        assertEquals(
+                List.of(new IntValue(4), new IntValue(3), new IntValue(2), new IntValue(1), new IntValue(0)),
+                state.getOut().toList()
+        );
     }
 }
