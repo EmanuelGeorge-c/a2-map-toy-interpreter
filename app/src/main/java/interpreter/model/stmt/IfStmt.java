@@ -11,7 +11,7 @@ public record IfStmt(IExp cond, IStmt thenStmt, IStmt elseStmt) implements IStmt
     @Override
     public PrgState execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
-        IValue val = cond.eval(symTable);
+        IValue val = cond.eval(symTable,state.getHeap());
 
         if (!(val instanceof BoolValue(boolean condition))) {
             throw new StatementException("conditional expression is not a boolean");

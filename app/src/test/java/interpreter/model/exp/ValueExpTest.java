@@ -3,6 +3,7 @@ package interpreter.model.exp;
 import interpreter.exceptions.MyException;
 import interpreter.model.adt.IDictionary;
 import interpreter.model.adt.MyDictionary;
+import interpreter.model.adt.MyHeap;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.IValue;
@@ -22,13 +23,13 @@ class ValueExpTest {
     @Test
     void evaluatesToItselfForIntValue() throws MyException {
         IExp exp = new ValueExp(new IntValue(100));
-        assertEquals(new IntValue(100), exp.eval(symTable));
+        assertEquals(new IntValue(100), exp.eval(symTable,new MyHeap()));
     }
 
     @Test
     void evaluatesToItselfForBoolValue() throws MyException {
         IExp exp = new ValueExp(new BoolValue(true));
-        assertEquals(new BoolValue(true), exp.eval(symTable));
+        assertEquals(new BoolValue(true), exp.eval(symTable,new MyHeap()));
     }
 
     @Test

@@ -20,7 +20,7 @@ public record ReadFileStmt(IExp exp, String varName) implements IStmt {
             throw new StatementException("readFile: var " + varName + " is not an integer");
         }
 
-        if (!(exp.eval(symTable) instanceof StringValue fileName)) {
+        if (!(exp.eval(symTable,state.getHeap()) instanceof StringValue fileName)) {
             throw new StatementException("readFile: expression " + exp + " is not a string");
         }
 
