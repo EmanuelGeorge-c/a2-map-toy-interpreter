@@ -41,4 +41,17 @@ class MyDictionaryTest {
         var ex = assertThrows(ADTException.class, () -> dictionary.update("nonExisting", new IntValue(1)));
         assertEquals("cannot update: key nonExisting is not defined in dictionary", ex.getMessage());
     }
+
+    @Test
+    void copyCreatesIndependentDictionaryWithSameEntries() throws ADTException {
+        dictionary.put("v", new IntValue(10));
+        IDictionary<String, IValue> copy = dictionary.copy();
+
+        assertEquals(new IntValue(10), copy.lookup("v"));
+        copy.update("v", new IntValue(32));
+        copy.put("extra", new IntValue(99));
+
+        assertEquals(new IntValue(10), dictionary.lookup("v"));
+        assertFalse(dictionary.isDefined("extra"));
+    }
 }
