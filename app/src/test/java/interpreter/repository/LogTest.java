@@ -5,11 +5,7 @@ import interpreter.exceptions.MyException;
 import interpreter.exceptions.RepositoryException;
 import interpreter.model.PrgState;
 import interpreter.model.exp.ValueExp;
-import interpreter.model.stmt.AssignStmt;
-import interpreter.model.stmt.CompStmt;
-import interpreter.model.stmt.IStmt;
-import interpreter.model.stmt.PrintStmt;
-import interpreter.model.stmt.VarDeclStmt;
+import interpreter.model.stmt.*;
 import interpreter.model.type.IntType;
 import interpreter.model.value.IntValue;
 import org.junit.jupiter.api.Test;
@@ -18,6 +14,8 @@ import org.junit.jupiter.api.io.TempDir;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -64,6 +62,23 @@ class RepositoryLogTest {
         PrgState state = PrgState.of(new VarDeclStmt("v", new IntType()));
         IRepository repo = new Repository(state, invalidPath.toString());
 
-        assertThrows(RepositoryException.class, repo::logPrgStateExec);
+
+        assertThrows(RepositoryException.class, () -> repo.logPrgStateExec(state));
+    }
+
+    @Test
+    void getAndSetPrgListWorkWithDefensiveCopies() {
+        PrgState p1 = PrgState.of(new NopStmt());
+        PrgState p2 = PrgState.of(new NopStmt());
+        IRepository repo = new Repository(p1, tempDir.resolve("copy.txt").toString());
+
+        List<PrgState> retrieved = repo.getPrgList();
+        retrieved.add(p2);
+        assertEquals(1, repo.getPrgList().size());
+
+        List<PrgState> newList = new ArrayList<>(List.of(p1, p2));
+        repo.setPrgList(newList);
+        newList.clear();
+        assertEquals(2, repo.getPrgList().size());
     }
 }
