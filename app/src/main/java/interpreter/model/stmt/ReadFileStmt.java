@@ -8,10 +8,11 @@ import interpreter.model.type.IntType;
 import interpreter.model.value.IntValue;
 import interpreter.model.value.StringValue;
 import java.io.IOException;
+import java.util.Optional;
 
 public record ReadFileStmt(IExp exp, String varName) implements IStmt {
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException{
         var symTable = state.getSymTable();
         if (!symTable.isDefined(varName)) {
             throw new StatementException("readFile: var " + varName + " is not decl");
@@ -38,7 +39,7 @@ public record ReadFileStmt(IExp exp, String varName) implements IStmt {
             throw new StatementException("readFile: error reading from file" + fileName.val() + ": " + e.getMessage());
         }
 
-        return state;
+        return Optional.empty();
     }
 
     @Override

@@ -7,9 +7,11 @@ import interpreter.model.exp.IExp;
 import interpreter.model.value.BoolValue;
 import interpreter.model.value.IValue;
 
+import java.util.Optional;
+
 public record IfStmt(IExp cond, IStmt thenStmt, IStmt elseStmt) implements IStmt {
     @Override
-    public PrgState execute(PrgState state) throws MyException {
+    public Optional<PrgState> execute(PrgState state) throws MyException {
         var symTable = state.getSymTable();
         IValue val = cond.eval(symTable,state.getHeap());
 
@@ -23,7 +25,7 @@ public record IfStmt(IExp cond, IStmt thenStmt, IStmt elseStmt) implements IStmt
         } else {
             stack.push(elseStmt);
         }
-        return state;
+        return Optional.empty();
     }
 
     @Override
