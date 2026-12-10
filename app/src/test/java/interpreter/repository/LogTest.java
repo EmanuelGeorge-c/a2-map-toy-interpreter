@@ -25,7 +25,7 @@ class RepositoryLogTest {
     Path tempDir;
 
     @Test
-    void testLogFileContainsSectionsInCorrectOrderAfterAllStep() throws MyException, IOException {
+    void testLogFileContainsSectionsInCorrectOrderAfterAllStep() throws Exception, IOException {
         Path logFile = tempDir.resolve("test_log.txt");
 
         IStmt program = new CompStmt(

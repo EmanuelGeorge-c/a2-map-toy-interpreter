@@ -22,7 +22,7 @@ class WhileStmtTest {
     @TempDir
     Path tempDir;
 
-    private List<interpreter.model.value.IValue> runProgram(IStmt program) throws MyException {
+    private List<interpreter.model.value.IValue> runProgram(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         String logPath = tempDir.resolve("test.log").toString();
         Controller controller = new Controller(new Repository(state, logPath), false);
@@ -31,7 +31,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void whileRunsZeroTimesWhenConditionIsInitiallyFalse() throws MyException {
+    void whileRunsZeroTimesWhenConditionIsInitiallyFalse() throws Exception {
         // int v; v = 0; while (v > 0) { print(v); v = v - 1; } print(99)
         IStmt program = new CompStmt(
                 new VarDeclStmt("v", new IntType()),
@@ -54,7 +54,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void whileRunsOnce() throws MyException {
+    void whileRunsOnce() throws Exception {
         // int v; v = 1; while (v > 0) { print(v); v = v - 1; }
         IStmt program = new CompStmt(
                 new VarDeclStmt("v", new IntType()),
@@ -74,7 +74,7 @@ class WhileStmtTest {
     }
 
     @Test
-    void whileRunsMultipleTimes() throws MyException {
+    void whileRunsMultipleTimes() throws Exception {
         // Ex10: int v; v = 4; (while (v > 0) (print(v); v = v - 1)); print(v)
         IStmt program = new CompStmt(
                 new VarDeclStmt("v", new IntType()),

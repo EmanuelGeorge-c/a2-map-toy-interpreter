@@ -6,10 +6,7 @@ import interpreter.model.PrgState;
 import interpreter.model.adt.MyDictionary;
 import interpreter.model.adt.MyList;
 import interpreter.model.adt.MyStack;
-import interpreter.model.exp.ArithExp;
-import interpreter.model.exp.ArithOp;
-import interpreter.model.exp.ValueExp;
-import interpreter.model.exp.VarExp;
+import interpreter.model.exp.*;
 import interpreter.model.stmt.*;
 import interpreter.model.type.IntType;
 import interpreter.model.type.StringType;
@@ -34,7 +31,7 @@ class ControllerTest {
     @TempDir
     Path dir;
 
-    private PrgState run(IStmt program) throws MyException {
+    private PrgState run(IStmt program) throws Exception {
         PrgState state = PrgState.of(program);
         var repo = new Repository(state, dir.resolve("log.txt").toString());
         new Controller(repo, false).allStep();                   // display off
@@ -47,6 +44,70 @@ class ControllerTest {
 //        controller.allStep();
 //        return state;
 //    }
+
+    @Test
+    void oneStepOnEmptyStackThrowsException() throws Exception {
+        PrgState emptyState = PrgState.of(new NopStmt());
+        emptyState.oneStep();
+
+        var ex = assertThrows(StatementException.class, emptyState::oneStep);
+        assertEquals("program state stack is empty", ex.getMessage());
+    }
+
+    @Test
+    void removeCompletedPrgKeepsOnlyRunningStates() throws Exception {
+        PrgState running = PrgState.of(new NopStmt());
+        PrgState completed = PrgState.of(new NopStmt());
+        completed.oneStep();
+
+        Controller controller = new Controller(
+                new Repository(running, dir.resolve("rem.txt").toString()), false);
+        List<PrgState> remaining = controller.removeCompletedPrg(List.of(running, completed));
+
+        assertEquals(1, remaining.size());
+        assertSame(running, remaining.getFirst());
+    }
+
+    @Test
+    void example11ExecutesConcurrentlyAndProducesExpectedState() throws Exception {
+        PrgState mainState = PrgState.of(Examples.EX14);
+        var repo = new Repository(mainState, dir.resolve("log11.txt").toString());
+        new Controller(repo, false).allStep();
+
+        assertEquals(new IntValue(10), mainState.getSymTable().lookup("v"));
+        assertEquals(new RefValue(1, new IntType()), mainState.getSymTable().lookup("a"));
+        assertEquals(new IntValue(30), mainState.getHeap().get(1));
+        assertEquals(1, mainState.getHeap().getContent().size());
+
+        var out = mainState.getOut().toList();
+        assertEquals(4, out.size());
+        assertTrue(out.contains(new IntValue(10)));
+        assertTrue(out.contains(new IntValue(32)));
+        assertEquals(2, out.stream().filter(v -> v.equals(new IntValue(30))).count());
+
+        String log = Files.readString(dir.resolve("log11.txt"));
+        assertTrue(log.contains("Id: " + mainState.getId()));
+        assertTrue(log.contains("v --> 32"));
+    }
+
+    @Test
+    void garbageCollectorKeepsLocationReachableOnlyFromChildThread() throws Exception {
+        // Ref int a; new(a, 50); fork(print(rH(a))); a = (null/nouă referință)
+        IStmt program = new CompStmt(
+                new VarDeclStmt("a", new RefType(new IntType())),
+                new CompStmt(
+                        new NewStmt("a", new ValueExp(new IntValue(50))),
+                        new CompStmt(
+                                new ForkStmt(new PrintStmt(new ReadHeapExp(new VarExp("a")))),
+                                new NewStmt("a", new ValueExp(new IntValue(99)))
+                        )
+                )
+        );
+
+        PrgState state = run(program);
+        assertEquals(List.of(new IntValue(50)), state.getOut().toList());
+        assertEquals(new IntValue(99), state.getHeap().get(2));
+    }
 
     private IStmt buildFileProgram(Path inputFile) {
         return new CompStmt(
@@ -143,17 +204,7 @@ class ControllerTest {
         assertEquals(new IntValue(18), state.getOut().get(0));
     }
 
-    @Test
-    void oneStepOnEmptyStackThrowsException() {
-        PrgState emptyState = PrgState.of(new NopStmt());
-        try {
-            emptyState.getExeStack().pop();
-        } catch (Exception ignored) {}
 
-        Controller controller = new Controller(new Repository(emptyState,"test.log"), false);
-        var ex = assertThrows(StatementException.class, () -> controller.oneStep(emptyState));
-        assertEquals("program state stack is empty", ex.getMessage());
-    }
 
     @Test
     void logFileContainsTheFiveSectionsInOrder() throws Exception {
@@ -166,7 +217,7 @@ class ControllerTest {
     }
 
     @Test
-    void ex6_heapAllocationAndReferences() throws MyException {
+    void ex6_heapAllocationAndReferences() throws Exception {
         PrgState state = run(Examples.EX8);
 
         assertEquals(
@@ -190,14 +241,14 @@ class ControllerTest {
     }
 
     @Test
-    void ex7_readHeapSingleAndNested() throws MyException {
+    void ex7_readHeapSingleAndNested() throws Exception {
         PrgState state = run(Examples.EX9);
 
         assertEquals(List.of(new IntValue(20), new IntValue(25)), state.getOut().toList());
     }
 
     @Test
-    void ex8_writeHeapUpdatesStoredValue() throws MyException {
+    void ex8_writeHeapUpdatesStoredValue() throws Exception {
         PrgState state = run(Examples.EX10);
 
         assertEquals(Map.of(1, new IntValue(30)), state.getHeap().getContent());
@@ -206,7 +257,7 @@ class ControllerTest {
     }
 
     @Test
-    void ex9_safeGarbageCollectorKeepsTransitivelyReachableAddress() throws MyException {
+    void ex9_safeGarbageCollectorKeepsTransitivelyReachableAddress() throws Exception {
         PrgState state = run(Examples.EX11);
 
         assertEquals(List.of(new IntValue(20)), state.getOut().toList());
@@ -221,7 +272,7 @@ class ControllerTest {
     }
 
     @Test
-    void ex10_whileLoopCountdown() throws MyException {
+    void ex10_whileLoopCountdown() throws Exception {
         PrgState state = run(Examples.EX12);
 
         assertEquals(
@@ -230,3 +281,4 @@ class ControllerTest {
         );
     }
 }
+
