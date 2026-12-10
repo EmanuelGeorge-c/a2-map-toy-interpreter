@@ -242,4 +242,12 @@ public class Examples {
             )
     );
 
+    public static final IStmt EX13 = new CompStmt(
+            new VarDeclStmt("a", new IntType()),
+            new CompStmt(
+                    new NewStmt("a", new ValueExp(new IntValue(2))),
+                    new PrintStmt(new VarExp("a"))
+            )
+    );
+
 }
