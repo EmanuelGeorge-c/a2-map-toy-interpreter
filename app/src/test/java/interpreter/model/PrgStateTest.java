@@ -32,7 +32,7 @@ class PrgStateTest {
     @Test
     void oneStepOnEmptyStackThrowsStatementException() throws MyException {
         PrgState state = PrgState.of(new NopStmt());
-        state.oneStep(); // execută NopStmt -> stiva devine goală
+        state.oneStep();
 
         var ex = assertThrows(StatementException.class, state::oneStep);
         assertEquals("program state stack is empty", ex.getMessage());
